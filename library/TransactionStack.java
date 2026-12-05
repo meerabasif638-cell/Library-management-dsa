@@ -1,3 +1,4 @@
+package library;
 public class TransactionStack {
 
     // Maximum number of logs stored
