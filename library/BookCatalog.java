@@ -1,3 +1,4 @@
+package library;
 public class BookCatalog {
 
     // Inner class for Book
