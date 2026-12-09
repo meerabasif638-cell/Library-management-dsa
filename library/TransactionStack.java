@@ -1,4 +1,5 @@
 package library;
+
 public class TransactionStack {
 
     // Maximum number of logs stored
@@ -24,7 +25,6 @@ public class TransactionStack {
                 actions[i] = actions[i + 1];
                 dates[i] = dates[i + 1];
             }
-
             top--;
         }
 
@@ -33,7 +33,6 @@ public class TransactionStack {
         studentIDs[top] = studentID;
         actions[top] = action;
         dates[top] = date;
-
         top++;
     }
 

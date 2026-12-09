@@ -1,3 +1,4 @@
+package library;
 public class BookCatalog {
 
     // Inner class for Book
@@ -106,9 +107,9 @@ public class BookCatalog {
 
     // 7. printCatalog (sorted)
     public void printCatalog() {
-        if (root == null) { 
-            System.out.println("(Catalog is empty)"); 
-            return; 
+        if (root == null) {
+            System.out.println("(Catalog is empty)");
+            return;
         }
         inorderRec(root);
     }
