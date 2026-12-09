@@ -1,4 +1,5 @@
 package library;
+
 public class WaitingQueue {
 
     // Maximum number of different books with waiting lists

@@ -132,12 +132,12 @@ public class OverdueHeap {
     // =====================================================
 
     // YYYYMMDD int -> LocalDate
-    private LocalDate toDate(int yyyymmdd) {
+    private static LocalDate toDate(int yyyymmdd) {
         return LocalDate.of(yyyymmdd / 10000, (yyyymmdd / 100) % 100, yyyymmdd % 100);
     }
 
     // LocalDate -> YYYYMMDD int
-    private int toInt(LocalDate d) {
+    private static int toInt(LocalDate d) {
         return d.getYear() * 10000 + d.getMonthValue() * 100 + d.getDayOfMonth();
     }
 
@@ -152,12 +152,12 @@ public class OverdueHeap {
     }
 
     // Add days to a YYYYMMDD date
-    public int addDays(int yyyymmdd, int days) {
+    public static int addDays(int yyyymmdd, int days) {
         return toInt(toDate(yyyymmdd).plusDays(days));
     }
 
     // Number of days late (0 if not late)
-    public int daysLate(int dueDate, int today) {
+    public static int daysLate(int dueDate, int today) {
         long days = ChronoUnit.DAYS.between(toDate(dueDate), toDate(today));
         return (int) Math.max(0, days);
     }
@@ -192,7 +192,7 @@ public class OverdueHeap {
             count++;
             System.out.println(count + ". Book ID: " + e[0]
                     + " | Student ID: " + e[1]
-                    + " | Due: " + e[2]
+                    + " | Due: " + formatDate(e[2])
                     + " | Days late: " + daysLate(e[2], today)
                     + " | Fine: Rs. " + calculateFine(e[2], today));
         }
@@ -215,41 +215,90 @@ public class OverdueHeap {
     //  Issue, return, auto-issue (uses Amina's and Pakiza's code)
     // =====================================================
 
-    // Issue a book. If no copy is free, the student joins the waiting queue.
-    public void issueBook(int bookID, int studentID, int today) {
-        if (bookID <= 0 || studentID <= 0) {
-            System.out.println("Book ID and Student ID must be 1 or more.");
-            return;
+    // Result of an action: ok = it worked, message = text to show the user
+    public static class Result {
+        public final boolean ok;
+        public final String message;
+
+        public Result(boolean ok, String message) {
+            this.ok = ok;
+            this.message = message;
         }
-        if (catalog.searchBook(bookID) == null) {
-            System.out.println("Book " + bookID + " is not in the catalog.");
-            return;
+    }
+
+    // YYYYMMDD number -> readable text like 2026-12-15
+    public static String formatDate(int yyyymmdd) {
+        int y = yyyymmdd / 10000;
+        int m = (yyyymmdd / 100) % 100;
+        int d = yyyymmdd % 100;
+        return y + "-" + (m < 10 ? "0" : "") + m + "-" + (d < 10 ? "0" : "") + d;
+    }
+
+    // Overdue rows, most overdue first: {bookID, studentID, dueDate, daysLate, fine}
+    // Works on a copy of the heap, so the real heap is not changed.
+    public int[][] getOverdueRows(int today) {
+        OverdueHeap copy = new OverdueHeap(catalog, waiting, log);
+        for (int i = 0; i < size; i++) {
+            copy.insertIssuedBook(bookIDs[i], studentIDs[i], dueDates[i]);
+        }
+
+        int[][] rows = new int[size][];
+        int count = 0;
+        while (!copy.isEmpty()) {
+            int[] e = copy.removeMostOverdue();
+            if (e[2] >= today) break;   // the rest are not overdue yet
+            rows[count++] = new int[] { e[0], e[1], e[2], daysLate(e[2], today), calculateFine(e[2], today) };
+        }
+
+        int[][] result = new int[count][];
+        for (int i = 0; i < count; i++) result[i] = rows[i];
+        return result;
+    }
+
+    // Issue a book. If no copy is free, the student joins the waiting queue.
+    public Result issueBook(int bookID, int studentID, int today) {
+        if (bookID <= 0 || studentID <= 0) {
+            return new Result(false, "Book ID and Student ID must be 1 or more.");
+        }
+        BookCatalog.Book book = catalog.searchBook(bookID);
+        if (book == null) {
+            return new Result(false, "Book " + bookID + " was not found in the catalog. Please add the book first.");
         }
         if (findIssued(bookID, studentID) != -1) {
-            System.out.println("Student " + studentID + " already has book " + bookID + ".");
-            return;
+            return new Result(false, "Student " + studentID + " already has \"" + book.title + "\" issued.");
         }
 
         if (catalog.isAvailable(bookID)) {
+            if (size == MAX_ISSUED) {
+                return new Result(false, "Too many books are issued at once. Return some books first.");
+            }
             catalog.markIssued(bookID);
             int due = addDays(today, LOAN_DAYS);
             insertIssuedBook(bookID, studentID, due);
             log.pushLog(bookID, studentID, "ISSUE", today);
-            System.out.println("Book " + bookID + " issued to student " + studentID + ". Due date: " + due);
+            return new Result(true, "Issued \"" + book.title + "\" (Book " + bookID + ") to student " + studentID
+                    + ".\nDue date: " + formatDate(due));
         } else {
             waiting.enqueueWaiting(bookID, studentID);
             log.pushLog(bookID, studentID, "WAITLIST", today);
-            System.out.println("No copy available. Student " + studentID + " added to the waiting list for book " + bookID + ".");
+            return new Result(true, "No copy of \"" + book.title + "\" is free right now.\nStudent " + studentID
+                    + " was added to the waiting list.");
         }
     }
 
     // Return a book: calculate fine, then auto-issue to the first waiting student.
-    public void returnBook(int bookID, int studentID, int today) {
+    public Result returnBook(int bookID, int studentID, int today) {
+        if (bookID <= 0 || studentID <= 0) {
+            return new Result(false, "Book ID and Student ID must be 1 or more.");
+        }
         int index = findIssued(bookID, studentID);
         if (index == -1) {
-            System.out.println("Student " + studentID + " has not issued book " + bookID + ".");
-            return;
+            return new Result(false, "Student " + studentID + " has not issued book " + bookID
+                    + ". Please check both IDs.");
         }
+
+        BookCatalog.Book book = catalog.searchBook(bookID);
+        String title = (book == null) ? "Book " + bookID : "\"" + book.title + "\"";
 
         int due = dueDates[index];
         int fine = calculateFine(due, today);
@@ -257,31 +306,36 @@ public class OverdueHeap {
         catalog.markReturned(bookID);
         log.pushLog(bookID, studentID, "RETURN", today);
 
-        System.out.println("Book " + bookID + " returned by student " + studentID + ".");
+        StringBuilder msg = new StringBuilder();
+        msg.append(title).append(" returned by student ").append(studentID).append(".");
         if (fine > 0) {
-            System.out.println("Overdue by " + daysLate(due, today) + " day(s). Fine: Rs. " + fine);
+            msg.append("\nOverdue by ").append(daysLate(due, today)).append(" day(s). Fine: Rs. ").append(fine);
         } else {
-            System.out.println("Returned on time. No fine.");
+            msg.append("\nReturned on time. No fine.");
         }
 
-        autoIssue(bookID, today);
+        String auto = autoIssue(bookID, today);
+        if (!auto.isEmpty()) msg.append("\n").append(auto);
+
+        return new Result(true, msg.toString());
     }
 
-    // 6. Give the returned book to the first student in the waiting queue
-    public void autoIssue(int bookID, int today) {
-        if (!waiting.hasWaiting(bookID)) return;     // nobody is waiting
+    // 6. Give the returned book to the first student in the waiting queue.
+    //    Returns a message, or "" if nobody was waiting.
+    public String autoIssue(int bookID, int today) {
+        if (!waiting.hasWaiting(bookID)) return "";     // nobody is waiting
 
         int nextStudent = waiting.dequeueWaiting(bookID);
-        if (nextStudent == -1) return;
+        if (nextStudent == -1) return "";
 
-        if (!catalog.markIssued(bookID)) {           // should not happen, but be safe
+        if (!catalog.markIssued(bookID)) {              // should not happen, but be safe
             waiting.enqueueWaiting(bookID, nextStudent);
-            return;
+            return "";
         }
 
         int due = addDays(today, LOAN_DAYS);
         insertIssuedBook(bookID, nextStudent, due);
         log.pushLog(bookID, nextStudent, "AUTO-ISSUE", today);
-        System.out.println("Auto-issued book " + bookID + " to waiting student " + nextStudent + ". Due date: " + due);
+        return "Auto-issued to waiting student " + nextStudent + ". Due date: " + formatDate(due);
     }
 }

@@ -1,43 +1,22 @@
-# Library Management System — Queue and Stack Modules
+# Library Book Issue, Return & Fine Management System
 
-## Overview
+DSA 3rd Semester Term Project, Section B, Group 02 (Java, command line)
 
-This module is part of the **Library Book Issue, Return, and Fine Management System**.
+| Member | Data structure | Files |
+|---|---|---|
+| Amina Shoukat Butt | Binary Search Tree | `BookCatalog.java` |
+| Pakiza Aleem | Queue and Stack | `WaitingQueue.java`, `TransactionStack.java` |
+| Meerab (finalist) | Priority Queue (Min-Heap) | `OverdueHeap.java`, `LibraryService.java`, `Screen.java`, `Main.java` |
 
-It implements two data structures in Java:
+## How to run (from this folder, in the VS Code terminal)
 
-- **Waiting Queue:** Manages students waiting for unavailable books.
-- **Transaction Stack:** Stores book issue and return records, displaying the newest records first.
+    javac library/*.java
+    java library.Main
 
-Both data structures are implemented using arrays without Java's built-in `Queue` or `Stack` classes.
+On Windows you can also double-click `run.bat`.
 
-## Project Files
+Tips: maximize the terminal panel (so the whole screen fits), and zoom the text with Ctrl and + / -.
+Each menu item opens its own screen. Type 0 at any question to go back to the menu (0 in the main menu = Exit). Data is kept in memory only (it starts empty each run;
+use "Load Demo Books" in the menu for sample data).
 
-| File | Description |
-|---|---|
-| `WaitingQueue.java` | Maintains a separate waiting queue for each book. |
-| `TransactionStack.java` | Stores and displays transaction logs. |
-
-## 1. Waiting Queue
-
-The waiting queue follows **FIFO (First In, First Out)**. The student who joins first is served first.
-
-Each book has its own waiting list, so students waiting for different books are kept separate.
-
-### Methods
-
-| Method | Description |
-|---|---|
-| `enqueueWaiting(int bookID, int studentID)` | Adds a student to the end of a book's waiting queue. |
-| `dequeueWaiting(int bookID)` | Removes and returns the first waiting student's ID. Returns `-1` if the queue is empty. |
-| `hasWaiting(int bookID)` | Returns `true` if a student is waiting for the book; otherwise, returns `false`. |
-
-### Example
-
-```java
-WaitingQueue queue = new WaitingQueue();
-
-queue.enqueueWaiting(10, 101);
-queue.enqueueWaiting(10, 102);
-
-int studentID = queue.dequeueWaiting(10); // Returns 101
+Fine: Rs. 10 per late day. Loan period: 14 days. Dates are typed as YYYY-MM-DD.
