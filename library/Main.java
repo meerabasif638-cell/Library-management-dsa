@@ -16,7 +16,7 @@ import java.util.List;
 public class Main {
 
     private static final Screen ui = new Screen();
-    private static final LibraryService service = new LibraryService();   // memory only
+    private static final LibraryService service = new LibraryService("library_data.txt");   // saved in a file
     private static int today = todayAsNumber();
 
     private static final String SUBTITLE = "Library Book Issue, Return & Fine Management System";

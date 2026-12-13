@@ -14,8 +14,8 @@ public class OverdueHeap {
 
     // ---------- Settings ----------
     private static final int MAX_ISSUED = 500;   // heap capacity
-    public static final int LOAN_DAYS = 14;      // days a book can be kept
-    public static final int FINE_PER_DAY = 10;   // Rs. per late day
+    public static final int LOAN_DAYS = 1;      // days a book can be kept
+    public static final int FINE_PER_DAY = 1000;   // Rs. per late day
 
     // ---------- Heap storage (3 parallel arrays, own implementation) ----------
     private int[] bookIDs = new int[MAX_ISSUED];
@@ -212,7 +212,7 @@ public class OverdueHeap {
     }
 
     // =====================================================
-    //  Issue, return, auto-issue (uses Amina's and Pakiza's code)
+    //  Issue, return, auto-issue 
     // =====================================================
 
     // Result of an action: ok = it worked, message = text to show the user
